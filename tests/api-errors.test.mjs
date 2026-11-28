@@ -12,6 +12,20 @@ test("messageFrom reads envelope, global-handler and plain shapes", () => {
   assert.equal(messageFrom(null), null);
 });
 
+test("messageFrom prefers the first field message over a generic Validation error title", () => {
+  assert.equal(
+    messageFrom({
+      error: {
+        status_code: 422,
+        detail: "Validation error",
+        error_code: "VALIDATION_ERROR",
+        validation_errors: [{ field: "body -> code", message: "Field required", type: "missing" }],
+      },
+    }),
+    "Field required",
+  );
+});
+
 test("toApiError keeps the backend error type as the code", () => {
   const err = toApiError(400, { message: "Bad", error: { error_type: "invalid_phone_number" } });
   assert.ok(err instanceof ApiError);

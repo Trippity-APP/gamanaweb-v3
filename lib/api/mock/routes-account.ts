@@ -253,7 +253,7 @@ export const accountRoutes: MockRoute[] = [
     path: "/coins/redeem-promo",
     auth: true,
     handle: ({ body, db }) => {
-      const code = String(body.promo_code ?? body.code ?? "").trim().toUpperCase();
+      const code = String(body.code ?? body.promo_code ?? "").trim().toUpperCase();
       if (code !== "WELCOME10") return fail(400, "invalid_promo", "That promo code isn't valid.");
       if (db.redeemedPromos.includes(code)) return fail(400, "promo_used", "You've already used this code.");
       writeDb((d) => {
