@@ -213,6 +213,13 @@ function text(value: unknown): string | null {
  * Error bodies come in two shapes: the envelope (`{ message, error: { error_type } }`) and the
  * global handler's `{ error: { status_code, detail, error_code } }`, where `detail` may be an object.
  */
+function firstValidationMessage(error: Record<string, unknown>): string | null {
+  const list = error.validation_errors;
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const first = list[0];
+  return isRecord(first) ? text(first.message) : null;
+}
+
 export function messageFrom(payload: unknown): string | null {
   if (typeof payload === "string") return text(payload);
   if (!isRecord(payload)) return null;
@@ -220,6 +227,10 @@ export function messageFrom(payload: unknown): string | null {
   if (isRecord(error)) {
     const detail = error.detail;
     const fromDetail = text(detail) ?? (isRecord(detail) ? text(detail.message) ?? text(detail.detail) : null);
+    // FastAPI's handler returns the generic "Validation error" title; prefer the first field message.
+    if (fromDetail && !/^validation errors?$/i.test(fromDetail)) return fromDetail;
+    const fromFields = firstValidationMessage(error);
+    if (fromFields) return fromFields;
     if (fromDetail) return fromDetail;
   }
   for (const key of ["message", "detail", "error"] as const) {

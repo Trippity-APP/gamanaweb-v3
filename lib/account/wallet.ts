@@ -126,15 +126,25 @@ export function groupByMonth(rows: PassbookRow[]): { label: string; rows: Passbo
   return groups;
 }
 
-/** Resolves with the server's success message; rejects with ApiError (also for `200 { success: false }`). */
+/**
+ * Resolves with the server's success message; rejects with ApiError (also for `200 { success: false }`).
+ * Body field is `code` — matches `RedeemPromoRequest` on `POST /coins/redeem-promo`.
+ */
 export async function redeemPromo(code: string): Promise<string> {
-  const res = await apiFetch<Record<string, unknown>>("/coins/redeem-promo", {
-    method: "POST",
-    auth: "required",
-    body: { promo_code: code.trim() },
-    unwrap: false,
-  });
-  const message = typeof res?.message === "string" ? res.message : "";
-  if (res?.success === false) throw new ApiError(message || "That promo code isn't valid.", 400, "invalid_promo", res);
-  return message;
+  try {
+    const res = await apiFetch<Record<string, unknown>>("/coins/redeem-promo", {
+      method: "POST",
+      auth: "required",
+      body: { code: code.trim() },
+      unwrap: false,
+    });
+    const message = typeof res?.message === "string" ? res.message : "";
+    if (res?.success === false) throw new ApiError(message || "That promo code isn't valid.", 400, "invalid_promo", res);
+    return message;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 422) {
+      throw new ApiError("That promo code isn't valid.", 422, error.code ?? "validation_error", error.details);
+    }
+    throw error;
+  }
 }
