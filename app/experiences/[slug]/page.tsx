@@ -77,7 +77,7 @@ async function resolveLinkedStory(id: string): Promise<LinkedStory | null> {
   }
 }
 
-function experienceJsonLd(experience: ExperienceDetail, slug: string) {
+function experienceJsonLd(experience: ExperienceDetail, slug: string, description: string) {
   const url = absoluteUrl(experienceHref(slug));
   const images = galleryImages(experience).slice(0, 6);
   const offers =
@@ -99,7 +99,7 @@ function experienceJsonLd(experience: ExperienceDetail, slug: string) {
     "@context": "https://schema.org",
     "@type": ["TouristTrip", "Product"],
     name: experience.title,
-    description: metaDescription(experience),
+    description,
     url,
     image: images.length ? images : undefined,
     touristType: experience.category ?? undefined,
@@ -114,6 +114,8 @@ export default async function ExperienceDetailPage({ params }: PageProps) {
   const slug = await readSlug(params);
   const experience = isStaticSpaParam(slug) ? null : await getExperienceDetailSafe(slug);
   const linkedStory = experience?.linked_story_id ? await resolveLinkedStory(experience.linked_story_id) : null;
+  const seo = Object.hasOwn(EXPERIENCE_SEO, slug) ? EXPERIENCE_SEO[slug] : undefined;
+  const description = experience ? seo?.description ?? metaDescription(experience) : "";
 
   const crumbs = experience
     ? [
@@ -131,7 +133,7 @@ export default async function ExperienceDetailPage({ params }: PageProps) {
       <main>
         {experience && (
           <>
-            <JsonLd data={experienceJsonLd(experience, slug)} />
+            <JsonLd data={experienceJsonLd(experience, slug, description)} />
             {crumbs && <JsonLd data={breadcrumbJsonLd(crumbs)} />}
           </>
         )}

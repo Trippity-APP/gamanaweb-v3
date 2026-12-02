@@ -152,6 +152,37 @@ const PAGES = [
   { path: "/privacy-policy/", h1: "Privacy Policy" },
   { path: "/terms-of-service/", h1: "Terms of Service" },
   { path: "/cookie-policy/", h1: "Cookie Policy" },
+  // Experience detail overrides from lib/data/experience-seo.generated.ts (sheet sample).
+  {
+    path: "/experiences/lisbon-small-group-2-hour-night-sailing-tour-with-a-welcome-drink/",
+    title: "Lisbon Small Group 2 hours Night Sailing Tour, Portugal | Gamana",
+    description:
+      "Book a 2 hours Lisbon night sailing tour with a small group, enjoy a welcome drink and admire stunning waterfront views. Discover Lisbon’s beauty from the water.",
+    jsonLd: ["TouristTrip", "Product", "BreadcrumbList"],
+  },
+  {
+    path: "/experiences/cascais-luxury-sunset-private-2h-cruise-with-a-welcome-drink/",
+    title: "Cascais Luxury Sunset Private 2 hours Cruise Welcome, Portugal | Gamana",
+    description:
+      "Book a luxury sunset cruise in Cascais with a welcome drink and enjoy a private sailing experience along the coast. Check available dates and book your cruise on Gamana.",
+    jsonLd: ["TouristTrip", "Product", "BreadcrumbList"],
+  },
+  {
+    path: "/experiences/bird-watching-tour/",
+    title: "Bird Watching Tour, Costa Rica | Gamana",
+    description:
+      "Book a bird watching tour in Drake Bay, Costa Rica, and look for local birdlife with a guided nature experience. Reserve on Gamana.",
+    jsonLd: ["TouristTrip", "Product", "BreadcrumbList"],
+  },
+  {
+    // Path on disk uses Unicode; canonical percent-encodes ç as %C3%A7.
+    path: "/experiences/santiago-de-compostela-valença-small-group-tour-from-porto/",
+    canonical: `${SITE}/experiences/santiago-de-compostela-valen%C3%A7a-small-group-tour-from-porto/`,
+    title: "Santiago De Compostela Valença Small Group Tour, Spain | Gamana",
+    description:
+      "Discover Santiago De Compostela Valença Small Group Tour in Spain. Explore the experience details, check available dates and book with Gamana.",
+    jsonLd: ["TouristTrip", "Product", "BreadcrumbList"],
+  },
 ];
 
 const decode = (value) =>
@@ -249,9 +280,10 @@ async function main() {
     const canonical = page.path === "/" && got.canonical === `${SITE}/` ? SITE : got.canonical;
     expect("canonical", canonical, page.canonical ?? `${SITE}${page.path}`);
     if (got.h1s.length !== 1) failures.push(`${page.path}: expected 1 h1, found ${got.h1s.length} (${got.h1s.join(" | ")})`);
-    else expect("h1", got.h1s[0], page.h1);
+    else if (page.h1) expect("h1", got.h1s[0], page.h1);
     for (const type of page.jsonLd ?? []) {
-      if (!got.jsonLdTypes.includes(type)) failures.push(`${page.path}: missing ${type} JSON-LD (found ${got.jsonLdTypes.join(", ") || "none"})`);
+      const flat = got.jsonLdTypes.flatMap((t) => (Array.isArray(t) ? t : [t]));
+      if (!flat.includes(type)) failures.push(`${page.path}: missing ${type} JSON-LD (found ${flat.join(", ") || "none"})`);
     }
     if (got.jsonLdTypes.includes("(invalid JSON-LD)")) failures.push(`${page.path}: invalid JSON-LD block`);
     for (const src of got.imagesWithoutAlt) failures.push(`${page.path}: image without alt text (${src})`);
