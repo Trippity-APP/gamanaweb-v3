@@ -14,7 +14,8 @@
     "pricing:snapshot": "node scripts/build-pricing-snapshot.mjs",
     "check:contrast": "tsx scripts/check-contrast.ts",
     "brand:kit": "tsx scripts/build-brand-kit.ts",
-    "brand:templates": "tsx scripts/build-logo-variants.ts && tsx scripts/build-brand-templates.ts"
+    "brand:templates": "tsx scripts/build-logo-variants.ts && tsx scripts/build-brand-templates.ts",
+    "seo:experiences": "node scripts/build-experience-seo.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

@@ -62,7 +62,15 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
   };
 }
 
-export const absoluteUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${SITE_URL}${encodeURI(path)}`);
+/**
+ * Absolute site URL for a path. Uses encodeURI for raw non-ASCII, but skips when the path
+ * already contains percent-escapes (e.g. from encodeURIComponent) so `%` is not turned into `%25`.
+ */
+export const absoluteUrl = (path: string) => {
+  if (/^https?:\/\//.test(path)) return path;
+  const encoded = path.includes("%") ? path : encodeURI(path);
+  return `${SITE_URL}${encoded}`;
+};
 
 export type DestinationLd = { name: string; path: string; image?: string; description?: string };
 
