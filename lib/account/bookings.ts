@@ -151,11 +151,12 @@ export function submitReview(slug: string, body: ReviewInput): Promise<unknown> 
   return apiFetch(`/experiences/${encodeURIComponent(slug)}/reviews`, { method: "POST", auth: "required", body, unwrap: false });
 }
 
-export type BookingTone = "confirmed" | "pending" | "cancelled" | "other";
+export type BookingTone = "confirmed" | "pending" | "cancelled" | "no_show" | "other";
 
 export function bookingTone(status: string | null | undefined): BookingTone {
   const s = (status ?? "").toLowerCase();
   if (/cancel|refund/.test(s)) return "cancelled";
+  if (/no_show/.test(s)) return "no_show";
   if (/confirm|complete|success/.test(s)) return "confirmed";
   if (/pend|submit|process|request|await/.test(s)) return "pending";
   return "other";
@@ -165,6 +166,7 @@ export const TONE_CLASS: Record<BookingTone, string> = {
   confirmed: "bg-forest/10 text-forest",
   pending: "bg-sunset-100 text-sunset-600",
   cancelled: "bg-muted text-ink-soft",
+  no_show: "bg-muted text-ink-soft",
   other: "bg-sand-100 text-ink-soft",
 };
 
@@ -172,5 +174,6 @@ export const TONE_LABEL: Record<BookingTone, string> = {
   confirmed: "Confirmed",
   pending: "Pending",
   cancelled: "Cancelled",
+  no_show: "No-show reported",
   other: "Booked",
 };
