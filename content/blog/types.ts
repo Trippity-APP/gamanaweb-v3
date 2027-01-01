@@ -40,7 +40,7 @@ export type ArticleBlock =
     content: string;
   };
 
-export type ArticleRegion = "india" | "europe" | "southeast-asia" | "japan" | "middle-east" | "americas" | "general";
+export type ArticleRegion = "india" | "europe" | "southeast-asia" | "japan" | "middle-east" | "africa" | "americas" | "general";
 export type ArticleTripType = "city-walk" | "heritage" | "beach" | "nature" | "product-guide";
 
 export type Article = {
