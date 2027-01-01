@@ -45,6 +45,7 @@ const regionSectionDefs: { key: ArticleRegion; title: string; subtitle: string }
   { key: "southeast-asia", title: "Southeast Asia", subtitle: "Street markets, temples, and waterfront cities" },
   { key: "japan", title: "Japan", subtitle: "Neon-lit streets and ancient temples at your own pace" },
   { key: "middle-east", title: "Middle East", subtitle: "Modern skylines meet ancient bazaars" },
+  { key: "africa", title: "Africa", subtitle: "Island old towns, wild landscapes, and lively market cities" },
   { key: "americas", title: "The Americas", subtitle: "From New York's boroughs to South America's wonders" },
   { key: "general", title: "Product Guides", subtitle: "Tips, comparisons, and the tech behind smarter travel" },
 ];

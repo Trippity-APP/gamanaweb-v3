@@ -30,6 +30,7 @@ const regionToCountries: Record<string, string[]> = {
   ],
   japan: ["Japan"],
   "middle-east": ["UAE", "Turkey"],
+  africa: ["Egypt", "Morocco", "South Africa"],
   americas: ["United States", "Brazil", "Argentina", "Mexico", "Peru"],
 };
 
