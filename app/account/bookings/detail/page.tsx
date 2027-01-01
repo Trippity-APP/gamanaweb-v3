@@ -24,11 +24,15 @@ import {
   bookingTone,
   cancelBooking,
   fetchBookingBrief,
+  fetchCancelQuote,
+  fetchRefund,
   fetchReviewable,
   TONE_CLASS,
   TONE_LABEL,
   type BookingBrief,
+  type CancelQuote,
   type Reviewable,
+  type TravellerRefund,
 } from "@/lib/account/bookings";
 import { experienceHref, formatDateLabel, formatMoney, formatTimeLabel } from "@/lib/experiences/format";
 import { downloadIcs } from "@/lib/experiences/ics";
@@ -49,6 +53,8 @@ export default function BookingDetailPage() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [handoff, setHandoff] = useState(false);
+  const [quote, setQuote] = useState<CancelQuote | null>(null);
+  const [refund, setRefund] = useState<TravellerRefund | null>(null);
 
   useEffect(() => {
     setId(new URLSearchParams(window.location.search).get("id"));
@@ -58,7 +64,13 @@ export default function BookingDetailPage() {
     if (!id) return;
     setError(false);
     fetchBookingBrief(id)
-      .then(setBrief)
+      .then((row) => {
+        setBrief(row);
+        if (row.lane === "gamana_mor") {
+          fetchCancelQuote(id).then(setQuote).catch(() => setQuote(null));
+          fetchRefund(id).then(setRefund).catch(() => setRefund(null));
+        }
+      })
       .catch(() => setError(true));
     fetchReviewable()
       .then((list) => setReviewable(list.find((r) => String(r.booking_id ?? "") === id) ?? null))
@@ -72,7 +84,13 @@ export default function BookingDetailPage() {
     setCancelling(true);
     try {
       await cancelBooking(id);
-      toast({ title: "Booking cancelled", description: "The operator will process any refund." });
+      toast({
+        title: brief?.lane === "gamana_mor" ? "Cancellation requested" : "Booking cancelled",
+        description:
+          brief?.lane === "gamana_mor"
+            ? "Gamana will confirm the refund after the supplier responds."
+            : "The operator will process any refund.",
+      });
       setConfirmCancel(false);
       load();
     } catch {
@@ -102,7 +120,9 @@ export default function BookingDetailPage() {
   const slug = brief.experience_slug ?? reviewable?.experience_slug ?? "";
   const meeting = brief.meeting_point_address ?? brief.meeting_point;
   const hasMap = typeof brief.latitude === "number" && typeof brief.longitude === "number";
+  const lane1 = brief.lane === "gamana_mor";
   const operatorName = brief.operator?.name ?? brief.operator_name ?? "the operator";
+  const paidTo = lane1 ? "Gamana" : operatorName;
 
   return (
     <div className="space-y-6">
@@ -146,7 +166,7 @@ export default function BookingDetailPage() {
               )}
               {typeof brief.total_price === "number" && (
                 <li>
-                  Paid to {operatorName}: <span className="font-semibold text-ink">{formatMoney(brief.total_price, brief.currency)}</span>
+                  Paid to {paidTo}: <span className="font-semibold text-ink">{formatMoney(brief.total_price, brief.currency)}</span>
                 </li>
               )}
             </ul>
@@ -238,7 +258,11 @@ export default function BookingDetailPage() {
         <h2 id="operator-heading" className="text-h3 text-ink">
           Operator
         </h2>
-        <p className="mt-2 text-ink-soft">Bookings are fulfilled and paid to {operatorName}.</p>
+        <p className="mt-2 text-ink-soft">
+          {lane1
+            ? `This experience is fulfilled by ${operatorName} and paid to Gamana.`
+            : `Bookings are fulfilled and paid to ${operatorName}.`}
+        </p>
         <div className="mt-3 flex flex-wrap gap-4 text-sm">
           {brief.operator?.phone && (
             <a href={`tel:${brief.operator.phone.replace(/\s/g, "")}`} className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded font-semibold text-brand-700">
@@ -260,7 +284,23 @@ export default function BookingDetailPage() {
           </h2>
           {brief.cancellation_policy && <p className="mt-2 text-ink-soft">{brief.cancellation_policy}</p>}
           {brief.refund_text && <p className="mt-2 text-sm text-ink-soft">{brief.refund_text}</p>}
-          <p className="mt-2 text-sm text-ink-soft">Refunds are handled by {operatorName}.</p>
+          <p className="mt-2 text-sm text-ink-soft">
+            {brief.lane === "gamana_mor" ? "Refunds are handled by Gamana." : `Refunds are handled by ${operatorName}.`}
+          </p>
+          {quote && (
+            <p className="mt-2 text-sm text-ink">
+              Refund quote: {formatMoney((quote.refund_minor ?? 0) / 100, quote.currency ?? brief.currency)} after a retained fee of{" "}
+              {formatMoney((quote.fee_retained_minor ?? 0) / 100, quote.currency ?? brief.currency)}.
+            </p>
+          )}
+          {(refund?.cancellation_state || refund?.refund_state) && (
+            <p className="mt-2 text-sm text-ink-soft">
+              {refund.cancellation_state
+                ? `Cancellation ${refund.cancellation_state.replaceAll("_", " ")}`
+                : `Refund ${String(refund.refund_state).replaceAll("_", " ")}`}
+              {refund.refund_minor != null ? ` · refund ${formatMoney(refund.refund_minor / 100, refund.currency ?? brief.currency)}` : ""}
+            </p>
+          )}
           {brief.is_cancellable && tone !== "cancelled" && (
             <Button type="button" variant="outline" onClick={() => setConfirmCancel(true)} className="mt-4 h-11 rounded-full border-destructive/40 px-5 text-destructive hover:bg-destructive/5">
               Cancel booking
@@ -276,7 +316,12 @@ export default function BookingDetailPage() {
             <AlertDialogDescription asChild>
               <div className="space-y-2">
                 {brief.cancellation_policy && <p>{brief.cancellation_policy}</p>}
-                <p>{brief.refund_text ?? `Any refund is processed by ${operatorName} to your original payment method.`}</p>
+                <p>
+                  {brief.refund_text ??
+                    (lane1
+                      ? "Gamana will confirm the refund after the supplier responds, to your original payment method."
+                      : `Any refund is processed by ${operatorName} to your original payment method.`)}
+                </p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>

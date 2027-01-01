@@ -121,6 +121,7 @@ export function refundText(item: Pick<ExperienceDetail, "booking_policies">): st
 
 export function confirmationText(item: Pick<ExperienceDetail, "instant_confirmation" | "booking_policies">): string | null {
   if (item.instant_confirmation === true) return "Instant confirmation";
+  if (item.instant_confirmation === false) return "Confirmed after the supplier accepts";
   return readText(item.booking_policies?.booking_confirmation);
 }
 

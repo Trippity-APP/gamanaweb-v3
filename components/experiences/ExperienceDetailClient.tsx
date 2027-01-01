@@ -256,8 +256,14 @@ function ExperienceDetailView({ experience, linkedStory: initialStory }: { exper
               <Section title="Cancellation & refunds">
                 <div className="space-y-3 text-sm leading-relaxed text-ink">
                   {cancellationText(experience) && <p>{cancellationText(experience)}</p>}
-                  {refundText(experience) && <p className="text-ink-soft">{refundText(experience)}</p>}
-                  {operator && <p className="text-ink-soft">You pay {operator} directly. Refunds are handled by the operator.</p>}
+                  {experience.lane !== "gamana_mor" && experience.mor !== "gamana" && refundText(experience) && (
+                    <p className="text-ink-soft">{refundText(experience)}</p>
+                  )}
+                  {experience.lane === "gamana_mor" || experience.mor === "gamana" ? (
+                    <p className="text-ink-soft">You pay Gamana. Refunds are handled by Gamana.</p>
+                  ) : (
+                    operator && <p className="text-ink-soft">You pay {operator} directly. Refunds are handled by the operator.</p>
+                  )}
                 </div>
               </Section>
             )}
@@ -269,7 +275,11 @@ function ExperienceDetailView({ experience, linkedStory: initialStory }: { exper
             {operator && (
               <Section title="Operator">
                 <p className="font-semibold text-ink">{operator}</p>
-                <p className="mt-1 text-sm text-ink-soft">Bookings are fulfilled and paid to {operator}.</p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {experience.lane === "gamana_mor" || experience.mor === "gamana"
+                    ? "This experience is fulfilled by the supplier and paid to Gamana."
+                    : `Bookings are fulfilled and paid to ${operator}.`}
+                </p>
               </Section>
             )}
           </div>

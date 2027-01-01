@@ -30,11 +30,15 @@ import {
   checkoutErrorCode,
   checkoutFieldErrors,
   confirmCheckout,
+  confirmLane1Checkout,
   detailHrefFor,
+  isLane1Experience,
+  localPayLane1,
   getBookingQuestions,
   getCheckoutOptions,
   getPickupPlaces,
   isPaymentBookable,
+  clearStoredCheckout,
   parseCheckoutQuery,
   readStoredCheckout,
   paymentFields,
@@ -141,7 +145,12 @@ export function CheckoutClient() {
     setLoadError(false);
     Promise.all([
       getExperienceDetail(sel.slug),
-      getOrderSummary(sel.slug, { local_date: sel.date, local_time: sel.time ?? undefined, guests: sel.guests }),
+      getOrderSummary(sel.slug, {
+        local_date: sel.date,
+        local_time: sel.time ?? undefined,
+        guests: sel.guests,
+        currency: sel.currency ?? undefined,
+      }),
     ])
       .then(([exp, sum]) => {
         if (cancelled) return;
@@ -201,6 +210,7 @@ export function CheckoutClient() {
             local_time: sel.time ?? undefined,
             slot_id: sel.slot ?? undefined,
             guests: sel.guests,
+            currency: sel.currency ?? experience.currency ?? undefined,
             pickup_place_id: pickup.kind === "place" ? pickup.placeId : undefined,
             pickup_description: pickup.kind === "custom" ? pickup.text : undefined,
             pickup_room_number: pickup.kind === "place" || pickup.kind === "custom" ? pickup.room || undefined : undefined,
@@ -297,7 +307,8 @@ export function CheckoutClient() {
     }
     setAnnounce("");
     setSubmitError(null);
-    if (!isPaymentBookable(options)) {
+    const lane1 = isLane1Experience(experience);
+    if (!lane1 && !isPaymentBookable(options)) {
       setSubmitError("This experience can’t be paid online right now. Please try another experience or check back later.");
       setAnnounce("This experience can’t be paid online right now.");
       return;
@@ -306,6 +317,19 @@ export function CheckoutClient() {
     track("checkout_step_complete", { step: "details" });
     track("checkout_pay_click", { experience: sel.slug, currency: options.currency ?? experience.currency ?? undefined });
     try {
+      if (lane1) {
+        await confirmLane1Checkout(checkoutId, {
+          currency: sel.currency ?? options.currency ?? experience.currency ?? undefined,
+          contact_name: `${contact.firstName} ${contact.lastName}`.trim(),
+          contact_email: contact.email.trim(),
+          contact_phone: contact.phone.trim() || undefined,
+        });
+        const paid = await localPayLane1(checkoutId);
+        clearStoredCheckout(sel.slug);
+        const bookingId = paid && typeof paid === "object" && "booking_id" in paid ? String((paid as { booking_id?: string }).booking_id ?? "") : "";
+        router.push(bookingId ? `/account/bookings/detail/?id=${encodeURIComponent(bookingId)}` : "/account/bookings/");
+        return;
+      }
       const payFields = paymentFields(options.preferred_payment);
       const redirect = await confirmCheckout(checkoutId, {
         ...payFields,
@@ -406,7 +430,8 @@ export function CheckoutClient() {
 
   const ready = !!checkoutId && !!options && !starting;
   const currency = summary?.pricing.currency ?? experience.currency;
-  const operator = experience.operator_name ?? "the operator";
+  const lane1 = isLane1Experience(experience);
+  const operator = lane1 ? "Gamana" : (experience.operator_name ?? "the operator");
   const detailHref = detailHrefFor(sel);
   const cancellation = cancellationText(experience);
 
@@ -483,7 +508,7 @@ export function CheckoutClient() {
               </div>
             )}
             {cancellation && <p className="mt-4 text-sm text-ink-soft">{cancellation}</p>}
-            <p className="mt-3 text-sm font-medium text-ink">You pay {operator} · Refunds by operator</p>
+            <p className="mt-3 text-sm font-medium text-ink">{lane1 ? "You pay Gamana · Refunds by Gamana" : `You pay ${operator} · Refunds by operator`}</p>
           </div>
         </aside>
 
@@ -609,7 +634,7 @@ export function CheckoutClient() {
                   className="mt-0.5"
                 />
                 <span>
-                  I agree to {operator}&apos;s booking terms and Gamana&apos;s{" "}
+                  I agree to {lane1 ? "Gamana's" : `${operator}'s`} booking terms and Gamana&apos;s{" "}
                   <Link href="/terms-of-service/" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
                     Terms
                   </Link>
@@ -632,7 +657,9 @@ export function CheckoutClient() {
               Continue to secure payment
             </Button>
             <p className="mt-3 text-center text-xs text-ink-muted">
-              You&apos;ll pay {operator} on a secure payment page. Coins aren&apos;t used for experiences.
+              {lane1
+                ? "You'll pay Gamana. Coins aren't used for experiences."
+                : `You'll pay ${operator} on a secure payment page. Coins aren't used for experiences.`}
             </p>
           </section>
         </div>

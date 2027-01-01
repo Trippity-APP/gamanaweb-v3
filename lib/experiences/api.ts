@@ -149,7 +149,7 @@ export function getAvailabilityRange(
 
 export function getOrderSummary(
   slug: string,
-  body: { local_date: string; local_time?: string; guests: GuestSelection[] },
+  body: { local_date: string; local_time?: string; guests: GuestSelection[]; currency?: string },
   signal?: AbortSignal
 ) {
   return apiFetch(`/experiences/${encodeURIComponent(slug)}/order-summary`, {

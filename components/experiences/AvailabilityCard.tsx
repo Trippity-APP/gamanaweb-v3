@@ -24,6 +24,7 @@ import {
   toIsoDate,
 } from "@/lib/experiences/format";
 import { MAX_TRAVELLERS, type AvailabilityState } from "@/lib/experiences/use-availability";
+import { isLane1Experience } from "@/lib/experiences/checkout";
 import { cn } from "@/lib/utils";
 
 type AvailabilityCardProps = {
@@ -40,7 +41,8 @@ export function AvailabilityCard({ experience, state, className, bare = false }:
   const [handoffOpen, setHandoffOpen] = useState(false);
   const { loadCalendar, visibleMonth } = state;
   const slug = experience.slug ?? "";
-  const operator = experience.operator_name ?? "the operator";
+  const lane1 = isLane1Experience(experience);
+  const operator = lane1 ? "Gamana" : (experience.operator_name ?? "the operator");
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -278,7 +280,7 @@ export function AvailabilityCard({ experience, state, className, bare = false }:
         source="experience-book-handoff"
         title="Book this in the Gamana app"
         steps={["Open Gamana on your phone", "Your experience opens automatically", "Pick your time and book"]}
-        note={`You pay ${operator} directly. Refunds are handled by the operator.`}
+        note={lane1 ? "You pay Gamana. Refunds are handled by Gamana." : `You pay ${operator} directly. Refunds are handled by the operator.`}
         deepLink={`https://www.gamana.app/experiences/${encodeURIComponent(slug)}`}
       />
     </div>

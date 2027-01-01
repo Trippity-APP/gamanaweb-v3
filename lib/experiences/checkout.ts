@@ -14,7 +14,16 @@ export type CheckoutSelection = {
   guests: GuestSelection[];
   /** The raw `g` param, e.g. `unitA:2,unitB:1`. */
   guestKey: string;
+  currency: string | null;
 };
+
+export function isLane1Experience(experience: { lane?: string | null; mor?: string | null } | null | undefined): boolean {
+  return experience?.lane === "gamana_mor" || experience?.mor === "gamana";
+}
+
+function idempotencyKey(): string {
+  return typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `lane1-${Date.now()}`;
+}
 
 export function parseCheckoutQuery(search: string): CheckoutSelection | null {
   const params = new URLSearchParams(search);
@@ -28,7 +37,7 @@ export function parseCheckoutQuery(search: string): CheckoutSelection | null {
     .map(([unit_id, qty]) => ({ unit_id, quantity: Number(qty) }))
     .filter((g) => g.unit_id && Number.isInteger(g.quantity) && g.quantity > 0);
   if (guests.length === 0) return null;
-  return { slug, date, time: params.get("time"), slot: params.get("slot"), guests, guestKey };
+  return { slug, date, time: params.get("time"), slot: params.get("slot"), guests, guestKey, currency: params.get("c") };
 }
 
 /** Back to the detail page with the availability card restored. */
@@ -110,6 +119,7 @@ export type StartCheckoutBody = {
   pickup_place_id?: string;
   pickup_description?: string;
   pickup_room_number?: string;
+  currency?: string;
 };
 
 const startSchema = z.object({ checkout_id: idField }).passthrough();
@@ -120,8 +130,53 @@ export async function startCheckout(slug: string, body: StartCheckoutBody): Prom
     auth: "required",
     body,
     schema: startSchema,
+    headers: { "Idempotency-Key": idempotencyKey() },
   });
   return String(res.checkout_id);
+}
+
+const lane1ConfirmSchema = z
+  .object({
+    checkout_id: nullish(idField),
+    payment: z
+      .object({
+        order_id: nullish(z.string()),
+        amount_minor: nullish(z.number()),
+        currency: nullish(z.string()),
+      })
+      .passthrough()
+      .nullish(),
+    pricing: z.unknown().optional(),
+  })
+  .passthrough();
+
+export async function confirmLane1Checkout(
+  checkoutId: string,
+  body: Record<string, unknown>,
+): Promise<{ order_id: string; amount_minor: number | null; currency: string | null }> {
+  const res = await apiFetch(`/experiences/checkout/${encodeURIComponent(checkoutId)}/confirm`, {
+    method: "POST",
+    auth: "required",
+    body,
+    schema: lane1ConfirmSchema,
+    headers: { "Idempotency-Key": idempotencyKey() },
+  });
+  const orderId = res.payment?.order_id;
+  if (!orderId) throw new ApiError("Checkout did not return a payment order.", 200, "invalid_response", res);
+  return {
+    order_id: orderId,
+    amount_minor: res.payment?.amount_minor ?? null,
+    currency: res.payment?.currency ?? null,
+  };
+}
+
+export async function localPayLane1(checkoutId: string): Promise<{ booking_id?: string | null }> {
+  return apiFetch(`/experiences/checkout/${encodeURIComponent(checkoutId)}/lane1/local-pay`, {
+    method: "POST",
+    auth: "required",
+    body: {},
+    headers: { "Idempotency-Key": idempotencyKey() },
+  });
 }
 
 export const checkoutOptionsSchema = z
