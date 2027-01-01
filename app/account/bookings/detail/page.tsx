@@ -293,9 +293,11 @@ export default function BookingDetailPage() {
               {formatMoney((quote.fee_retained_minor ?? 0) / 100, quote.currency ?? brief.currency)}.
             </p>
           )}
-          {refund?.cancellation_state && (
+          {(refund?.cancellation_state || refund?.refund_state) && (
             <p className="mt-2 text-sm text-ink-soft">
-              Cancellation {refund.cancellation_state.replaceAll("_", " ")}
+              {refund.cancellation_state
+                ? `Cancellation ${refund.cancellation_state.replaceAll("_", " ")}`
+                : `Refund ${String(refund.refund_state).replaceAll("_", " ")}`}
               {refund.refund_minor != null ? ` · refund ${formatMoney(refund.refund_minor / 100, refund.currency ?? brief.currency)}` : ""}
             </p>
           )}

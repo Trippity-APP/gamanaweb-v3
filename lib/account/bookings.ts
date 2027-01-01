@@ -157,7 +157,7 @@ export function bookingTone(status: string | null | undefined): BookingTone {
   const s = (status ?? "").toLowerCase();
   if (/cancel|refund/.test(s)) return "cancelled";
   if (/confirm|complete|success/.test(s)) return "confirmed";
-  if (/pend|submit|process|request/.test(s)) return "pending";
+  if (/pend|submit|process|request|await/.test(s)) return "pending";
   return "other";
 }
 
