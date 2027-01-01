@@ -31,6 +31,7 @@ export const bookingBriefSchema = z
     cancellation_policy: nullish(z.string()),
     refund_text: nullish(z.string()),
     is_cancellable: nullish(z.boolean()),
+    lane: nullish(z.string()),
     duration_minutes: nullish(z.number()),
     operator_name: nullish(z.string()),
     operator: z
@@ -47,7 +48,45 @@ export function fetchBookingBrief(id: string): Promise<BookingBrief> {
 }
 
 export function cancelBooking(id: string): Promise<unknown> {
-  return apiFetch(`/my/bookings/${encodeURIComponent(id)}/cancel`, { method: "POST", auth: "required", body: {} });
+  return apiFetch(`/my/bookings/${encodeURIComponent(id)}/cancel`, {
+    method: "POST",
+    auth: "required",
+    body: {},
+    headers: { "Idempotency-Key": typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `cancel-${Date.now()}` },
+  });
+}
+
+const cancelQuoteSchema = z
+  .object({
+    currency: nullish(z.string()),
+    paid_minor: nullish(z.number()),
+    refund_minor: nullish(z.number()),
+    fee_retained_minor: nullish(z.number()),
+    foreign_charge: nullish(z.boolean()),
+    kept_percent: nullish(z.number()),
+  })
+  .passthrough();
+
+export type CancelQuote = z.infer<typeof cancelQuoteSchema>;
+
+export function fetchCancelQuote(id: string): Promise<CancelQuote> {
+  return apiFetch(`/my/bookings/${encodeURIComponent(id)}/cancel-quote`, { auth: "required", schema: cancelQuoteSchema });
+}
+
+const refundSchema = z
+  .object({
+    cancellation_state: nullish(z.string()),
+    refund_state: nullish(z.string()),
+    currency: nullish(z.string()),
+    refund_minor: nullish(z.number()),
+    fee_retained_minor: nullish(z.number()),
+  })
+  .passthrough();
+
+export type TravellerRefund = z.infer<typeof refundSchema>;
+
+export function fetchRefund(id: string): Promise<TravellerRefund> {
+  return apiFetch(`/my/bookings/${encodeURIComponent(id)}/refund`, { auth: "required", schema: refundSchema });
 }
 
 const reviewableSchema = z

@@ -59,6 +59,8 @@ export const experienceSummarySchema = z
     status: nullish(z.string()),
     published_at: nullish(z.string()),
     updated_at: nullish(z.string()),
+    lane: nullish(z.string()),
+    mor: nullish(z.string()),
   })
   .passthrough();
 
